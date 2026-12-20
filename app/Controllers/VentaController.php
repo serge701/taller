@@ -35,7 +35,7 @@ class VentaController extends Controller
         Auth::require();
         $this->render('ventas/create', [
             'pageTitle'      => 'Nueva Venta',
-            'servicios'      => (new Servicio())->activos(),
+            'servicios'      => (new Servicio())->masRealizados(),
             'vehiculoMarcas' => (new VehiculoMarca())->todasConModelos(),
             'vehiculoColores'=> catalogo_colores_vehiculo(),
             'vehiculoAnios'  => catalogo_anios_vehiculo(),

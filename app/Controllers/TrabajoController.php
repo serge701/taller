@@ -36,7 +36,7 @@ class TrabajoController extends Controller
         Auth::require();
         $this->render('trabajos/create', [
             'pageTitle'      => 'Nuevo Trabajo',
-            'servicios'      => (new Servicio())->activos(),
+            'servicios'      => (new Servicio())->masRealizados(),
             'vehiculoMarcas' => (new VehiculoMarca())->todasConModelos(),
             'vehiculoColores'=> catalogo_colores_vehiculo(),
             'vehiculoAnios'  => catalogo_anios_vehiculo(),
@@ -104,7 +104,52 @@ class TrabajoController extends Controller
             'trabajo'     => $trabajo,
             'servicios'   => $trabajoModel->servicios((int) $trabajo['id']),
             'comentarios' => $trabajoModel->comentarios((int) $trabajo['id']),
+            'catalogo'    => $trabajo['estado'] === 'Abierto' ? (new Servicio())->masRealizados() : [],
         ]);
+    }
+
+    /**
+     * Agrega más servicios planeados a un trabajo abierto (modal en /trabajos/{id}).
+     * Deja un comentario automático en la línea de tiempo con lo agregado.
+     */
+    public function agregarServicios(array $params): void
+    {
+        Auth::require();
+        Csrf::verify();
+
+        $trabajoId = (int) $params['id'];
+        $trabajoModel = new Trabajo();
+        $trabajo = $trabajoModel->find($trabajoId);
+        if (!$trabajo) {
+            flash('error', 'Trabajo no encontrado.');
+            redirect('trabajos');
+        }
+        if ($trabajo['estado'] !== 'Abierto') {
+            flash('error', 'Este trabajo ya está cerrado.');
+            redirect('trabajos/' . $trabajoId);
+        }
+
+        $servicios = json_decode((string) $this->input('items'), true);
+        if (!is_array($servicios) || $servicios === []) {
+            flash('error', 'Agrega al menos un servicio.');
+            redirect('trabajos/' . $trabajoId);
+        }
+
+        try {
+            $agregados = $trabajoModel->agregarServicios($trabajoId, $servicios);
+        } catch (InvalidArgumentException $e) {
+            flash('error', $e->getMessage());
+            redirect('trabajos/' . $trabajoId);
+        }
+
+        $lineas = array_map(
+            fn ($a) => '• ' . $a['nombre'] . ($a['cantidad'] > 1 ? ' (x' . $a['cantidad'] . ')' : ''),
+            $agregados
+        );
+        $trabajoModel->agregarComentario($trabajoId, (int) Auth::id(), "Servicios agregados:\n" . implode("\n", $lineas));
+
+        flash('success', count($agregados) === 1 ? 'Servicio agregado al trabajo.' : 'Servicios agregados al trabajo.');
+        redirect('trabajos/' . $trabajoId);
     }
 
     public function comentario(array $params): void
@@ -155,6 +200,7 @@ class TrabajoController extends Controller
             'trabajo'            => $trabajo,
             'serviciosPlaneados' => $trabajoModel->servicios($trabajoId),
             'servicios'          => (new Servicio())->activos(),
+            'serviciosRapidos'   => (new Servicio())->masRealizados(),
         ]);
     }
 

@@ -94,7 +94,7 @@
                     <div id="servicioResultados" class="list-group resultados-buscar mt-2" style="display:none;position:relative;z-index:10;"></div>
                 </div>
 
-                <div class="text-muted small mb-2">O elige uno de acceso rápido:</div>
+                <div class="text-muted small mb-2">O elige uno de los más realizados:</div>
                 <div class="row g-2" id="listaServicios">
                     <?php foreach ($servicios as $s): ?>
                     <div class="col-md-6">

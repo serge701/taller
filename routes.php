@@ -54,6 +54,7 @@ return function (Router $router): void {
     $router->post('/trabajos',                     [TrabajoController::class, 'store']);
     $router->get('/trabajos/{id}',                 [TrabajoController::class, 'show']);
     $router->post('/trabajos/{id}/comentarios',    [TrabajoController::class, 'comentario']);
+    $router->post('/trabajos/{id}/servicios',      [TrabajoController::class, 'agregarServicios']);
     $router->get('/trabajos/{id}/finalizar',       [TrabajoController::class, 'finalizar']);
     $router->post('/trabajos/{id}/finalizar',      [TrabajoController::class, 'finalizarStore']);
     $router->post('/trabajos/{id}/eliminar',       [TrabajoController::class, 'destroy']);

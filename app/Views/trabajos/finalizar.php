@@ -12,7 +12,7 @@ foreach ($serviciosPlaneados as $sp) {
         'servicioId' => $sid,
         'nombre'     => $sp['nombre_servicio'],
         'precio'     => ($sid !== null && isset($preciosCatalogo[$sid])) ? $preciosCatalogo[$sid] : 0,
-        'cantidad'   => 1,
+        'cantidad'   => max(1, (int) ($sp['cantidad'] ?? 1)),
     ];
 }
 ?>
@@ -81,9 +81,9 @@ foreach ($serviciosPlaneados as $sp) {
                     <div id="servicioResultados" class="list-group resultados-buscar mt-2" style="display:none;position:relative;z-index:10;"></div>
                 </div>
 
-                <div class="text-muted small mb-2">O elige uno de acceso rápido:</div>
+                <div class="text-muted small mb-2">O elige uno de los más realizados:</div>
                 <div class="row g-2" id="listaServicios">
-                    <?php foreach ($servicios as $s): ?>
+                    <?php foreach ($serviciosRapidos as $s): ?>
                     <div class="col-md-6">
                         <button type="button" class="btn btn-outline-secondary w-100 d-flex justify-content-between align-items-center py-2 btn-agregar-servicio"
                                 data-id="<?= (int) $s['id'] ?>"

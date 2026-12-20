@@ -92,7 +92,7 @@
                     <div id="servicioResultados" class="list-group resultados-buscar mt-2" style="display:none;position:relative;z-index:10;"></div>
                 </div>
 
-                <div class="text-muted small mb-2">O elige uno de acceso rápido:</div>
+                <div class="text-muted small mb-2">O elige uno de los más realizados:</div>
                 <div class="row g-2" id="listaServicios">
                     <?php foreach ($servicios as $s): ?>
                     <div class="col-md-6">
@@ -284,8 +284,22 @@ window.VEHICULOS_CATALOGO        = <?= json_encode($vehiculoMarcas, JSON_UNESCAP
     });
 
     function agregarServicio(id, nombre) {
-        if (servicios.some(s => s.id === id)) return;
-        servicios.push({ id: id, nombre: nombre });
+        const existente = servicios.find(s => s.id === id);
+        if (existente) {
+            existente.cantidad += 1;
+        } else {
+            servicios.push({ id: id, nombre: nombre, cantidad: 1 });
+        }
+        renderLista();
+    }
+
+    function cambiarCantidad(id, delta) {
+        const s = servicios.find(x => x.id === id);
+        if (!s) return;
+        s.cantidad += delta;
+        if (s.cantidad <= 0) {
+            servicios = servicios.filter(x => x.id !== id);
+        }
         renderLista();
     }
 
@@ -311,11 +325,20 @@ window.VEHICULOS_CATALOGO        = <?= json_encode($vehiculoMarcas, JSON_UNESCAP
             const row = document.createElement('div');
             row.className = 'd-flex justify-content-between align-items-center border rounded-3 p-2 mb-2';
             row.innerHTML =
-                '<span class="small fw-medium"><i class="bi bi-wrench-adjustable me-2 text-muted"></i>' + escapeHtml(s.nombre) + '</span>' +
-                '<button type="button" class="btn btn-sm btn-link text-danger p-0 btn-quitar" data-id="' + s.id + '"><i class="bi bi-trash"></i></button>';
+                '<span class="small fw-medium me-2"><i class="bi bi-wrench-adjustable me-2 text-muted"></i>' + escapeHtml(s.nombre) + '</span>' +
+                '<div class="d-flex align-items-center gap-2 flex-shrink-0">' +
+                    '<div class="input-group input-group-sm" style="width:92px;">' +
+                        '<button type="button" class="btn btn-outline-secondary btn-menos" data-id="' + s.id + '">-</button>' +
+                        '<span class="form-control text-center px-1">' + s.cantidad + '</span>' +
+                        '<button type="button" class="btn btn-outline-secondary btn-mas" data-id="' + s.id + '">+</button>' +
+                    '</div>' +
+                    '<button type="button" class="btn btn-sm btn-link text-danger p-0 btn-quitar" data-id="' + s.id + '"><i class="bi bi-trash"></i></button>' +
+                '</div>';
             cont.appendChild(row);
         });
 
+        cont.querySelectorAll('.btn-menos').forEach(b => b.addEventListener('click', () => cambiarCantidad(parseInt(b.dataset.id, 10), -1)));
+        cont.querySelectorAll('.btn-mas').forEach(b => b.addEventListener('click', () => cambiarCantidad(parseInt(b.dataset.id, 10), 1)));
         cont.querySelectorAll('.btn-quitar').forEach(b => b.addEventListener('click', () => quitarServicio(parseInt(b.dataset.id, 10))));
 
         actualizarBoton();
@@ -340,7 +363,7 @@ window.VEHICULOS_CATALOGO        = <?= json_encode($vehiculoMarcas, JSON_UNESCAP
         document.getElementById('inputVehiculoAnio').value = veh.anio;
         document.getElementById('inputVehiculoColor').value = veh.color;
         document.getElementById('inputItems').value = JSON.stringify(
-            servicios.map(s => ({ servicio_id: s.id, nombre: s.nombre }))
+            servicios.map(s => ({ servicio_id: s.id, cantidad: s.cantidad }))
         );
     });
 

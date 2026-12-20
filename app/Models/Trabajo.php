@@ -88,7 +88,7 @@ class Trabajo extends BaseModel
 
     /**
      * Crea un trabajo junto con la lista de servicios planeados.
-     * $servicios = [['servicio_id' => int, 'nombre' => string], ...]
+     * $servicios = [['servicio_id' => int, 'cantidad' => int], ...]
      */
     public function crearConServicios(int $clienteId, int $usuarioId, array $vehiculo, float $anticipo, array $servicios): int
     {
@@ -118,21 +118,7 @@ class Trabajo extends BaseModel
                 'estado'          => 'Abierto',
             ]);
 
-            $stmt = $this->db->prepare(
-                "INSERT INTO trabajo_servicios (trabajo_id, servicio_id, nombre_servicio)
-                 VALUES (:trabajo_id, :servicio_id, :nombre_servicio)"
-            );
-            foreach ($servicios as $s) {
-                $nombre = trim((string) ($s['nombre'] ?? ''));
-                if ($nombre === '') {
-                    continue;
-                }
-                $stmt->execute([
-                    'trabajo_id'      => $trabajoId,
-                    'servicio_id'     => !empty($s['servicio_id']) ? (int) $s['servicio_id'] : null,
-                    'nombre_servicio' => $nombre,
-                ]);
-            }
+            $this->insertarServicios($trabajoId, $servicios);
 
             $this->db->commit();
             return $trabajoId;
@@ -140,6 +126,80 @@ class Trabajo extends BaseModel
             $this->db->rollBack();
             throw $e;
         }
+    }
+
+    /**
+     * Agrega servicios a un trabajo ya abierto. Si el servicio ya estaba
+     * planeado, solo suma la cantidad en vez de duplicar la línea.
+     * Devuelve lo agregado (nombre + cantidad) para dejar rastro en la línea de tiempo.
+     */
+    public function agregarServicios(int $trabajoId, array $servicios): array
+    {
+        $this->db->beginTransaction();
+        try {
+            $agregados = $this->insertarServicios($trabajoId, $servicios);
+            $this->db->commit();
+            return $agregados;
+        } catch (\Throwable $e) {
+            $this->db->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Inserta o fusiona servicios planeados (sin transacción propia: la abre quien llama).
+     * $servicios = [['servicio_id' => int, 'cantidad' => int], ...]
+     * El nombre se toma del catálogo, no de lo que mande el navegador.
+     * Si el trabajo ya tiene ese servicio_id, se suma la cantidad a la línea existente.
+     */
+    private function insertarServicios(int $trabajoId, array $servicios): array
+    {
+        $catalogo = $this->db->prepare("SELECT nombre FROM servicios WHERE id = :id LIMIT 1");
+        $buscar   = $this->db->prepare(
+            "SELECT id FROM trabajo_servicios WHERE trabajo_id = :trabajo_id AND servicio_id = :servicio_id LIMIT 1"
+        );
+        $sumar    = $this->db->prepare(
+            "UPDATE trabajo_servicios SET cantidad = cantidad + :cantidad WHERE id = :id"
+        );
+        $insertar = $this->db->prepare(
+            "INSERT INTO trabajo_servicios (trabajo_id, servicio_id, nombre_servicio, cantidad)
+             VALUES (:trabajo_id, :servicio_id, :nombre_servicio, :cantidad)"
+        );
+
+        $agregados = [];
+        foreach ($servicios as $s) {
+            $servicioId = (int) ($s['servicio_id'] ?? 0);
+            $cantidad   = max(1, min(999, (int) ($s['cantidad'] ?? 1)));
+            if ($servicioId <= 0) {
+                continue;
+            }
+
+            $catalogo->execute(['id' => $servicioId]);
+            $nombre = $catalogo->fetchColumn();
+            if ($nombre === false) {
+                throw new InvalidArgumentException('Uno de los servicios seleccionados ya no existe.');
+            }
+
+            $buscar->execute(['trabajo_id' => $trabajoId, 'servicio_id' => $servicioId]);
+            $existenteId = $buscar->fetchColumn();
+
+            if ($existenteId !== false) {
+                $sumar->execute(['cantidad' => $cantidad, 'id' => (int) $existenteId]);
+            } else {
+                $insertar->execute([
+                    'trabajo_id'      => $trabajoId,
+                    'servicio_id'     => $servicioId,
+                    'nombre_servicio' => $nombre,
+                    'cantidad'        => $cantidad,
+                ]);
+            }
+            $agregados[] = ['nombre' => (string) $nombre, 'cantidad' => $cantidad];
+        }
+
+        if ($agregados === []) {
+            throw new InvalidArgumentException('Agrega al menos un servicio.');
+        }
+        return $agregados;
     }
 
     public function agregarComentario(int $trabajoId, int $usuarioId, string $texto): void
