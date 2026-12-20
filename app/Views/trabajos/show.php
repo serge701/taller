@@ -8,7 +8,16 @@
                         <h5 class="fw-semibold mb-1">Trabajo #<?= (int) $trabajo['id'] ?></h5>
                         <small class="text-muted"><?= fecha_legible($trabajo['created_at']) ?> · Abrió: <?= e($trabajo['usuario_nombre']) ?></small>
                     </div>
-                    <?= trabajo_estado_badge($trabajo['estado']) ?>
+                    <div class="text-end">
+                        <?= trabajo_estado_badge($trabajo['estado']) ?>
+                        <div class="small mt-1">
+                            <?php if ($trabajo['estado'] === 'Abierto'): ?>
+                                <?= contador_abierto((int) $trabajo['segundos_abierto']) ?>
+                            <?php else: ?>
+                                <span class="text-muted" title="Tiempo que estuvo abierto">Duró <?= formato_duracion((int) $trabajo['segundos_abierto']) ?></span>
+                            <?php endif; ?>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="row g-3 mb-3">

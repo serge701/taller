@@ -224,6 +224,64 @@ foreach ($topServicios as $s) {
     </div>
 </div>
 
+<?php $totalHoy = count($trabajosHoy); ?>
+<div class="card border-0 shadow-sm mb-3">
+    <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-semibold mb-0">
+            <i class="bi bi-calendar-day me-1" style="color:#ea580c"></i>Trabajos abiertos hoy
+            <span class="badge rounded-pill text-bg-light border ms-1"><?= $totalHoy ?></span>
+        </h6>
+        <a href="<?= url('trabajos/nuevo') ?>" class="small text-decoration-none"><i class="bi bi-plus-circle me-1"></i>Nuevo trabajo</a>
+    </div>
+    <div class="card-body p-0">
+        <?php if ($totalHoy === 0): ?>
+        <div class="text-center py-4 text-muted">
+            <i class="bi bi-calendar-x fs-2 d-block mb-2 opacity-25"></i>
+            Hoy no se ha abierto ningún trabajo.
+        </div>
+        <?php else: ?>
+        <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr class="table-light">
+                    <th class="ps-4">#</th>
+                    <th>Hora</th>
+                    <th>Cliente</th>
+                    <th>Vehículo</th>
+                    <th class="text-center">Servicios</th>
+                    <th>Abrió</th>
+                    <th class="text-center">Estado</th>
+                    <th class="text-end pe-4">Tiempo</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($trabajosHoy as $t): ?>
+                <tr style="cursor:pointer" onclick="location.href='<?= url('trabajos/' . $t['id']) ?>'">
+                    <td class="ps-4">#<?= (int) $t['id'] ?></td>
+                    <td class="text-muted small"><?= e(date('H:i', strtotime($t['created_at']))) ?></td>
+                    <td class="fw-semibold"><?= e($t['cliente_nombre'] . ' ' . $t['cliente_apellido']) ?></td>
+                    <td class="text-muted small"><?= e(vehiculo_resumen($t)) ?></td>
+                    <td class="text-center">
+                        <span class="badge rounded-pill bg-secondary"><?= (int) $t['total_servicios'] ?></span>
+                    </td>
+                    <td class="text-muted small"><?= e($t['usuario_nombre']) ?></td>
+                    <td class="text-center"><?= trabajo_estado_badge($t['estado']) ?></td>
+                    <td class="text-end pe-4">
+                        <?php if ($t['estado'] === 'Abierto'): ?>
+                            <?= contador_abierto((int) $t['segundos_abierto']) ?>
+                        <?php else: ?>
+                            <span class="text-muted small" style="white-space:nowrap;">Duró <?= formato_duracion((int) $t['segundos_abierto']) ?></span>
+                        <?php endif; ?>
+                    </td>
+                </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
+
 <div class="card border-0 shadow-sm mb-3">
     <div class="card-header bg-white border-0 pt-3 d-flex justify-content-between align-items-center">
         <h6 class="fw-semibold mb-0">Trabajos en curso</h6>
@@ -258,18 +316,7 @@ foreach ($topServicios as $s) {
                     </td>
                     <td class="text-end"><?= (float) $t['anticipo'] > 0 ? formato_moneda($t['anticipo']) : '<span class="text-muted">—</span>' ?></td>
                     <td class="text-end pe-4">
-                        <?php
-                            $dias       = (int) $t['dias_abierto'];
-                            $horasTotal = (int) $t['horas_abierto'];
-                            $horasResto = $horasTotal % 24;
-                        ?>
-                        <span class="<?= $dias >= 7 ? 'text-danger fw-semibold' : 'text-muted' ?>">
-                            <?php if ($dias > 0): ?>
-                                <?= $dias ?> día<?= $dias === 1 ? '' : 's' ?><?= $horasResto > 0 ? ', ' . $horasResto . ' h' : '' ?>
-                            <?php else: ?>
-                                <?= $horasTotal ?> h
-                            <?php endif; ?>
-                        </span>
+                        <?= contador_abierto((int) $t['segundos_abierto']) ?>
                     </td>
                 </tr>
                 <?php endforeach; ?>

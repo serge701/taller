@@ -21,7 +21,8 @@ class Trabajo extends BaseModel
                     c.nombre AS cliente_nombre, c.apellido_paterno AS cliente_apellido,
                     u.nombre AS usuario_nombre,
                     (SELECT COUNT(*) FROM trabajo_servicios ts WHERE ts.trabajo_id = t.id) AS total_servicios,
-                    (SELECT COUNT(*) FROM trabajo_comentarios tc WHERE tc.trabajo_id = t.id) AS total_comentarios
+                    (SELECT COUNT(*) FROM trabajo_comentarios tc WHERE tc.trabajo_id = t.id) AS total_comentarios,
+                    TIMESTAMPDIFF(SECOND, t.created_at, COALESCE(t.cerrado_at, NOW())) AS segundos_abierto
              FROM trabajos t
              INNER JOIN clientes c ON c.id = t.cliente_id
              INNER JOIN users u ON u.id = t.usuario_id
@@ -52,6 +53,7 @@ class Trabajo extends BaseModel
             "SELECT t.*,
                     c.nombre AS cliente_nombre, c.apellido_paterno AS cliente_apellido,
                     c.telefono AS cliente_telefono,
+                    TIMESTAMPDIFF(SECOND, t.created_at, COALESCE(t.cerrado_at, NOW())) AS segundos_abierto,
                     u.nombre AS usuario_nombre
              FROM trabajos t
              INNER JOIN clientes c ON c.id = t.cliente_id
@@ -213,10 +215,33 @@ class Trabajo extends BaseModel
         ]);
     }
 
+    /**
+     * Marca el trabajo como Cerrado SOLO si sigue Abierto, en un único UPDATE atómico.
+     * Devuelve false si otra petición ya lo cerró (doble clic, dos pestañas), para no
+     * generar dos ventas del mismo trabajo. Se llama ANTES de crear la venta.
+     */
+    public function apartarParaCierre(int $trabajoId): bool
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE trabajos SET estado = 'Cerrado', cerrado_at = NOW() WHERE id = :id AND estado = 'Abierto'"
+        );
+        $stmt->execute(['id' => $trabajoId]);
+        return $stmt->rowCount() === 1;
+    }
+
+    /** Deshace apartarParaCierre() si la venta no se pudo crear. */
+    public function revertirCierre(int $trabajoId): void
+    {
+        $this->db->prepare(
+            "UPDATE trabajos SET estado = 'Abierto', cerrado_at = NULL, venta_id = NULL WHERE id = :id AND venta_id IS NULL"
+        )->execute(['id' => $trabajoId]);
+    }
+
+    /** Liga la venta generada al trabajo ya apartado/cerrado. */
     public function cerrar(int $trabajoId, int $ventaId): void
     {
         $this->db->prepare(
-            "UPDATE trabajos SET estado = 'Cerrado', venta_id = :venta_id, cerrado_at = NOW() WHERE id = :id"
+            "UPDATE trabajos SET estado = 'Cerrado', venta_id = :venta_id, cerrado_at = COALESCE(cerrado_at, NOW()) WHERE id = :id"
         )->execute(['venta_id' => $ventaId, 'id' => $trabajoId]);
     }
 
@@ -236,6 +261,28 @@ class Trabajo extends BaseModel
     }
 
     /**
+     * Trabajos creados hoy (cualquier estado: si alguno ya se cerró en el día
+     * también aparece, con su estado), el más reciente primero. Para la tarjeta
+     * "Trabajos abiertos hoy" del dashboard. Rango por índice-friendly en vez de DATE().
+     */
+    public function creadosHoy(): array
+    {
+        $stmt = $this->db->query(
+            "SELECT t.*,
+                    c.nombre AS cliente_nombre, c.apellido_paterno AS cliente_apellido,
+                    u.nombre AS usuario_nombre,
+                    TIMESTAMPDIFF(SECOND, t.created_at, COALESCE(t.cerrado_at, NOW())) AS segundos_abierto,
+                    (SELECT COUNT(*) FROM trabajo_servicios ts WHERE ts.trabajo_id = t.id) AS total_servicios
+             FROM trabajos t
+             INNER JOIN clientes c ON c.id = t.cliente_id
+             INNER JOIN users u ON u.id = t.usuario_id
+             WHERE t.created_at >= CURDATE() AND t.created_at < CURDATE() + INTERVAL 1 DAY
+             ORDER BY t.created_at DESC"
+        );
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Trabajos abiertos, del que lleva más tiempo esperando al más reciente,
      * para destacarlos en el dashboard.
      */
@@ -246,6 +293,7 @@ class Trabajo extends BaseModel
                     c.nombre AS cliente_nombre, c.apellido_paterno AS cliente_apellido,
                     DATEDIFF(NOW(), t.created_at) AS dias_abierto,
                     TIMESTAMPDIFF(HOUR, t.created_at, NOW()) AS horas_abierto,
+                    TIMESTAMPDIFF(SECOND, t.created_at, NOW()) AS segundos_abierto,
                     (SELECT COUNT(*) FROM trabajo_servicios ts WHERE ts.trabajo_id = t.id) AS total_servicios
              FROM trabajos t
              INNER JOIN clientes c ON c.id = t.cliente_id

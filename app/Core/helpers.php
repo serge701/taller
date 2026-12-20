@@ -378,3 +378,38 @@ if (!function_exists('eliminar_avatar_anterior')) {
         }
     }
 }
+
+if (!function_exists('formato_duracion')) {
+    /**
+     * Segundos → "05:12:33" o, si pasa de un día, "2 d 05:12:33".
+     * Mismo formato que el contador en vivo del layout (data-contador), para
+     * que el texto inicial que pinta el servidor no "brinque" al arrancar el JS.
+     */
+    function formato_duracion(int $segundos): string
+    {
+        $segundos = max(0, $segundos);
+        $d = intdiv($segundos, 86400);
+        $h = intdiv($segundos % 86400, 3600);
+        $m = intdiv($segundos % 3600, 60);
+        $s = $segundos % 60;
+        $hms = sprintf('%02d:%02d:%02d', $h, $m, $s);
+        return $d > 0 ? $d . ' d ' . $hms : $hms;
+    }
+}
+
+if (!function_exists('contador_abierto')) {
+    /**
+     * <span> con el tiempo transcurrido que el layout actualiza cada segundo.
+     * Se basa en segundos calculados por MySQL (no en la hora del navegador),
+     * así no importa si el reloj de la PC está mal o en otra zona horaria.
+     * A partir de 7 días se pinta en rojo (mismo criterio que el KPI "+7 días").
+     */
+    function contador_abierto(int $segundos, string $claseExtra = ''): string
+    {
+        $clase = $segundos >= 7 * 86400 ? 'text-danger fw-semibold' : 'text-warning-emphasis fw-semibold';
+        return '<span class="contador-abierto font-monospace ' . $clase . ' ' . e($claseExtra) . '"'
+             . ' data-contador="' . max(0, $segundos) . '" style="white-space:nowrap;">'
+             . '<i class="bi bi-stopwatch me-1"></i><span class="contador-texto">' . formato_duracion($segundos) . '</span>'
+             . '</span>';
+    }
+}

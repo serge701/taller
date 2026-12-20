@@ -48,6 +48,7 @@ class DashboardController extends Controller
             'ultimasVentas'   => array_slice($ventaModel->todasConDetalle(), 0, 10),
             'trabajosAbiertos'=> (new Trabajo())->estadisticasAbiertos(),
             'trabajosEnCurso' => (new Trabajo())->abiertosOrdenados(6),
+            'trabajosHoy'     => (new Trabajo())->creadosHoy(),
             'notasPagoPendientes' => (new NotaPago())->estadisticasPendientes(),
             'notasPagoLista'      => (new NotaPago())->pendientesOrdenadas(6),
         ]);

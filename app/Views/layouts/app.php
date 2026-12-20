@@ -204,6 +204,58 @@
         new DataTable(t, { language: DT_LANG, order: [] });
     });
 
+    // Evita doble envío (doble clic en "Registrar venta", "Crear trabajo", etc.).
+    // Corre en fase de burbuja, después de las validaciones propias de cada página:
+    // si alguna canceló el envío (preventDefault), no se bloquea nada.
+    document.addEventListener('submit', function (e) {
+        const form = e.target;
+        if (e.defaultPrevented || (form.method || '').toLowerCase() !== 'post') return;
+        if (form.dataset.enviando === '1') { e.preventDefault(); return; }
+        form.dataset.enviando = '1';
+        form.querySelectorAll('button[type="submit"], input[type="submit"]').forEach(b => {
+            b.classList.add('disabled');
+            b.setAttribute('aria-disabled', 'true');
+        });
+    });
+    // Si el usuario regresa con el botón "atrás" (página restaurada de caché), reactivar.
+    window.addEventListener('pageshow', function (e) {
+        if (!e.persisted) return;
+        document.querySelectorAll('form[data-enviando]').forEach(f => {
+            delete f.dataset.enviando;
+            f.querySelectorAll('.disabled[aria-disabled="true"]').forEach(b => { b.classList.remove('disabled'); b.removeAttribute('aria-disabled'); });
+        });
+    });
+
+    // Contadores "tiempo abierto" (helper contador_abierto()): el servidor manda
+    // los segundos ya transcurridos y aquí solo se suma lo que lleva la página abierta.
+    (function () {
+        const inicio = Date.now();
+        const pad = n => String(n).padStart(2, '0');
+        function fmt(t) {
+            const d = Math.floor(t / 86400), h = Math.floor((t % 86400) / 3600),
+                  m = Math.floor((t % 3600) / 60), s = t % 60;
+            const hms = pad(h) + ':' + pad(m) + ':' + pad(s);
+            return d > 0 ? d + ' d ' + hms : hms;
+        }
+        function tick() {
+            const extra = Math.floor((Date.now() - inicio) / 1000);
+            document.querySelectorAll('.contador-abierto[data-contador]').forEach(el => {
+                const t = parseInt(el.dataset.contador, 10) + extra;
+                const txt = el.querySelector('.contador-texto');
+                if (txt) txt.textContent = fmt(t);
+                if (t >= 7 * 86400 && !el.classList.contains('text-danger')) {
+                    el.classList.remove('text-warning-emphasis');
+                    el.classList.add('text-danger');
+                }
+            });
+        }
+        if (document.querySelector('.contador-abierto')) {
+            setInterval(tick, 1000);
+            // DataTables saca de la página las filas de otras páginas: al paginar/filtrar, refrescar de inmediato.
+            if (window.jQuery) jQuery(document).on('draw.dt', tick);
+        }
+    })();
+
     document.querySelectorAll('[data-bs-toggle="tooltip"]').forEach(el => {
         new bootstrap.Tooltip(el);
     });

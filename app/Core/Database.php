@@ -32,6 +32,11 @@ final class Database
                     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
                     PDO::ATTR_EMULATE_PREPARES   => false,
                 ]);
+                // Alinear NOW()/CURDATE()/CURRENT_TIMESTAMP de MySQL con la zona horaria
+                // de la app (APP_TIMEZONE, por defecto America/Mexico_City). Sin esto MySQL
+                // usa la zona del servidor (p. ej. Chicago/UTC en el hosting): fechas
+                // desfasadas y "ventas de hoy" que cambian de día antes de la medianoche.
+                self::$instance->exec("SET time_zone = '" . (new \DateTime())->format('P') . "'");
             } catch (PDOException $e) {
                 throw new RuntimeException(
                     'No se pudo conectar a la base de datos. Revisa config/config.php y que MySQL esté encendido. Detalle: '

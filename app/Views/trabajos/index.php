@@ -9,6 +9,7 @@
                     <th class="text-center">Servicios</th>
                     <th class="text-end">Anticipo</th>
                     <th class="text-center">Estado</th>
+                    <th>Tiempo</th>
                     <th>Abierto por</th>
                     <th>Fecha</th>
                     <th class="text-end pe-4">Acciones</th>
@@ -26,6 +27,13 @@
                     </td>
                     <td class="text-end"><?= (float) $t['anticipo'] > 0 ? formato_moneda($t['anticipo']) : '<span class="text-muted">—</span>' ?></td>
                     <td class="text-center"><?= trabajo_estado_badge($t['estado']) ?></td>
+                    <td data-order="<?= (int) $t['segundos_abierto'] ?>">
+                        <?php if ($t['estado'] === 'Abierto'): ?>
+                            <?= contador_abierto((int) $t['segundos_abierto']) ?>
+                        <?php else: ?>
+                            <span class="text-muted small" style="white-space:nowrap;" title="Tiempo que estuvo abierto">Duró <?= formato_duracion((int) $t['segundos_abierto']) ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td class="text-muted small"><?= e($t['usuario_nombre']) ?></td>
                     <td class="text-muted small" style="white-space:nowrap;"><?= fecha_legible($t['created_at']) ?></td>
                     <td class="text-end pe-4">

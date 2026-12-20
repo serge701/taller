@@ -245,6 +245,13 @@ class TrabajoController extends Controller
             'color'  => $trabajo['vehiculo_color'],
         ];
 
+        // Apartar el trabajo antes de crear la venta: si llega un segundo envío
+        // (doble clic / otra pestaña) este UPDATE no afecta filas y no se duplica la venta.
+        if (!$trabajoModel->apartarParaCierre($trabajoId)) {
+            flash('error', 'Este trabajo ya fue finalizado.');
+            redirect('trabajos/' . $trabajoId);
+        }
+
         try {
             $ventaId = (new Venta())->crearConDetalle(
                 (int) $trabajo['cliente_id'],
@@ -256,8 +263,12 @@ class TrabajoController extends Controller
                 $vehiculo
             );
         } catch (InvalidArgumentException $e) {
+            $trabajoModel->revertirCierre($trabajoId);
             flash('error', $e->getMessage());
             redirect('trabajos/' . $trabajoId . '/finalizar');
+        } catch (\Throwable $e) {
+            $trabajoModel->revertirCierre($trabajoId);
+            throw $e;
         }
 
         $trabajoModel->cerrar($trabajoId, $ventaId);
