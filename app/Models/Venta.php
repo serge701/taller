@@ -12,7 +12,7 @@ class Venta extends BaseModel
     protected array  $fillable = [
         'cliente_id', 'usuario_id', 'metodo_pago', 'comentarios',
         'factura', 'subtotal', 'iva', 'total',
-        'vehiculo_marca', 'vehiculo_modelo', 'vehiculo_anio', 'vehiculo_color',
+        'vehiculo_marca', 'vehiculo_modelo', 'vehiculo_anio', 'vehiculo_color', 'vehiculo_km',
     ];
 
     public const IVA_TASA = 0.16;
@@ -45,7 +45,9 @@ class Venta extends BaseModel
                     c.rfc AS cliente_rfc, c.razon_social AS cliente_razon_social,
                     c.regimen_fiscal AS cliente_regimen_fiscal, c.cp_fiscal AS cliente_cp_fiscal,
                     u.nombre AS usuario_nombre,
-                    t.id AS trabajo_id
+                    t.id AS trabajo_id,
+                    COALESCE(t.anticipo, 0) AS anticipo,
+                    t.created_at AS trabajo_ingreso
              FROM ventas v
              INNER JOIN clientes c ON c.id = v.cliente_id
              INNER JOIN users u ON u.id = v.usuario_id
@@ -157,6 +159,7 @@ class Venta extends BaseModel
                 'vehiculo_modelo' => trim((string) $vehiculo['modelo']),
                 'vehiculo_anio'   => $anio,
                 'vehiculo_color'  => trim((string) $vehiculo['color']),
+                'vehiculo_km'     => normalizar_km($vehiculo['km'] ?? null),
             ]);
 
             $stmt = $this->db->prepare(

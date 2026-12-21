@@ -36,6 +36,7 @@ MVC ligera (sin framework), MySQL, AdminLTE4 + Bootstrap 5 + DataTables (vía CD
    mysql --default-character-set=utf8mb4 -u root taller < migrations/017_servicios_descripcion.sql
    mysql --default-character-set=utf8mb4 -u root taller < migrations/018_notas_pago.sql
    mysql --default-character-set=utf8mb4 -u root taller < migrations/019_trabajo_servicios_cantidad.sql
+   mysql --default-character-set=utf8mb4 -u root taller < migrations/020_vehiculo_km.sql
    ```
 
 3. Apunta el document root del sitio (o un alias de Apache) a esta carpeta.

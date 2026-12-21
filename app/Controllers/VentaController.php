@@ -58,6 +58,7 @@ class VentaController extends Controller
             'modelo' => (string) $this->input('vehiculo_modelo'),
             'anio'   => (string) $this->input('vehiculo_anio'),
             'color'  => (string) $this->input('vehiculo_color'),
+            'km'     => (string) $this->input('vehiculo_km'),
         ];
 
         $metodosValidos = ['Efectivo', 'Tarjeta de Débito', 'Tarjeta de Crédito', 'Transferencia'];

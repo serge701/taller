@@ -55,4 +55,16 @@
         </div>
         <input type="text" id="vehiculoColorOtro" class="form-control mt-2 d-none" placeholder="Escribe el color">
     </div>
+
+    <!-- Kilometraje: opcional, en su propia fila para no apretar la de arriba.
+         Lo envía cada vista (ventas/trabajos) como hidden "vehiculo_km" al guardar. -->
+    <div class="col-md-4 col-sm-6">
+        <label class="form-label fw-medium" for="vehiculoKm">Kilometraje <span class="text-muted small fw-normal">(opcional)</span></label>
+        <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-speedometer2"></i></span>
+            <input type="number" id="vehiculoKm" class="form-control" min="0" max="9999999" step="1"
+                   inputmode="numeric" placeholder="Ej. 85000">
+            <span class="input-group-text">km</span>
+        </div>
+    </div>
 </div>

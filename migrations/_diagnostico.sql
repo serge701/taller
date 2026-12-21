@@ -113,4 +113,10 @@ UNION ALL
 SELECT '019_trabajo_servicios_cantidad',
        IF(COUNT(*) > 0, 'SI', 'NO')
 FROM information_schema.COLUMNS
-WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'trabajo_servicios' AND COLUMN_NAME = 'cantidad';
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'trabajo_servicios' AND COLUMN_NAME = 'cantidad'
+
+UNION ALL
+SELECT '020_vehiculo_km',
+       IF(COUNT(*) >= 2, 'SI', 'NO')
+FROM information_schema.COLUMNS
+WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('ventas','trabajos') AND COLUMN_NAME = 'vehiculo_km';

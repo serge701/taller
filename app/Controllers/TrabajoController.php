@@ -57,6 +57,7 @@ class TrabajoController extends Controller
             'modelo' => (string) $this->input('vehiculo_modelo'),
             'anio'   => (string) $this->input('vehiculo_anio'),
             'color'  => (string) $this->input('vehiculo_color'),
+            'km'     => (string) $this->input('vehiculo_km'),
         ];
 
         if ($clienteId <= 0 || !(new Cliente())->find($clienteId)) {
@@ -243,6 +244,7 @@ class TrabajoController extends Controller
             'modelo' => $trabajo['vehiculo_modelo'],
             'anio'   => $trabajo['vehiculo_anio'],
             'color'  => $trabajo['vehiculo_color'],
+            'km'     => $trabajo['vehiculo_km'],
         ];
 
         // Apartar el trabajo antes de crear la venta: si llega un segundo envío

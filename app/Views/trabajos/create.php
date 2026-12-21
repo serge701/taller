@@ -131,6 +131,7 @@
                     <input type="hidden" name="vehiculo_modelo" id="inputVehiculoModelo">
                     <input type="hidden" name="vehiculo_anio" id="inputVehiculoAnio">
                     <input type="hidden" name="vehiculo_color" id="inputVehiculoColor">
+                    <input type="hidden" name="vehiculo_km" id="inputVehiculoKm">
 
                     <div class="mb-3">
                         <label class="form-label fw-medium">Anticipo <span class="text-muted small">(opcional)</span></label>
@@ -362,6 +363,7 @@ window.VEHICULOS_CATALOGO        = <?= json_encode($vehiculoMarcas, JSON_UNESCAP
         document.getElementById('inputVehiculoModelo').value = veh.modelo;
         document.getElementById('inputVehiculoAnio').value = veh.anio;
         document.getElementById('inputVehiculoColor').value = veh.color;
+        document.getElementById('inputVehiculoKm').value = (document.getElementById('vehiculoKm') || {}).value || '';
         document.getElementById('inputItems').value = JSON.stringify(
             servicios.map(s => ({ servicio_id: s.id, cantidad: s.cantidad }))
         );

@@ -413,3 +413,112 @@ if (!function_exists('contador_abierto')) {
              . '</span>';
     }
 }
+
+if (!function_exists('monto_en_letras')) {
+    /**
+     * 1234.5 → "MIL DOSCIENTOS TREINTA Y CUATRO PESOS 50/100 M.N."
+     * Formato usual en notas de venta / recibos en México. Soporta hasta 999,999,999.99.
+     */
+    function monto_en_letras(float|string $monto): string
+    {
+        $monto    = round((float) $monto, 2);
+        $enteros  = (int) floor($monto);
+        $centavos = (int) round(($monto - $enteros) * 100);
+
+        $menorMil = static function (int $n): string {
+            $esp = [
+                0 => '', 1 => 'UN', 2 => 'DOS', 3 => 'TRES', 4 => 'CUATRO', 5 => 'CINCO', 6 => 'SEIS',
+                7 => 'SIETE', 8 => 'OCHO', 9 => 'NUEVE', 10 => 'DIEZ', 11 => 'ONCE', 12 => 'DOCE',
+                13 => 'TRECE', 14 => 'CATORCE', 15 => 'QUINCE', 16 => 'DIECISÉIS', 17 => 'DIECISIETE',
+                18 => 'DIECIOCHO', 19 => 'DIECINUEVE', 20 => 'VEINTE', 21 => 'VEINTIÚN', 22 => 'VEINTIDÓS',
+                23 => 'VEINTITRÉS', 24 => 'VEINTICUATRO', 25 => 'VEINTICINCO', 26 => 'VEINTISÉIS',
+                27 => 'VEINTISIETE', 28 => 'VEINTIOCHO', 29 => 'VEINTINUEVE',
+            ];
+            $dec = [3 => 'TREINTA', 4 => 'CUARENTA', 5 => 'CINCUENTA', 6 => 'SESENTA', 7 => 'SETENTA', 8 => 'OCHENTA', 9 => 'NOVENTA'];
+            $cen = [1 => 'CIENTO', 2 => 'DOSCIENTOS', 3 => 'TRESCIENTOS', 4 => 'CUATROCIENTOS', 5 => 'QUINIENTOS',
+                    6 => 'SEISCIENTOS', 7 => 'SETECIENTOS', 8 => 'OCHOCIENTOS', 9 => 'NOVECIENTOS'];
+
+            if ($n === 100) return 'CIEN';
+            $c = intdiv($n, 100);
+            $r = $n % 100;
+            $txt = $c > 0 ? $cen[$c] : '';
+            if ($r > 0) {
+                if ($r < 30) {
+                    $parte = $esp[$r];
+                } else {
+                    $parte = $dec[intdiv($r, 10)] . ($r % 10 > 0 ? ' Y ' . $esp[$r % 10] : '');
+                }
+                $txt = trim($txt . ' ' . $parte);
+            }
+            return $txt;
+        };
+
+        if ($enteros === 0) {
+            $letras = 'CERO';
+        } else {
+            $millones = intdiv($enteros, 1000000);
+            $miles    = intdiv($enteros % 1000000, 1000);
+            $resto    = $enteros % 1000;
+            $partes   = [];
+            if ($millones > 0) $partes[] = $millones === 1 ? 'UN MILLÓN' : $menorMil($millones) . ' MILLONES';
+            if ($miles > 0)    $partes[] = $miles === 1 ? 'MIL' : $menorMil($miles) . ' MIL';
+            if ($resto > 0)    $partes[] = $menorMil($resto);
+            $letras = implode(' ', $partes);
+            // "UN MILLÓN DE PESOS" cuando el monto es millones exactos.
+            if ($millones > 0 && $miles === 0 && $resto === 0) $letras .= ' DE';
+        }
+
+        $moneda = $enteros === 1 ? 'PESO' : 'PESOS';
+        return $letras . ' ' . $moneda . ' ' . str_pad((string) $centavos, 2, '0', STR_PAD_LEFT) . '/100 M.N.';
+    }
+}
+
+if (!function_exists('fecha_larga')) {
+    /** "2026-12-20 15:30:00" → "20 de diciembre de 2026" */
+    function fecha_larga(\DateTimeInterface|string|null $fecha): string
+    {
+        if (empty($fecha)) return '';
+        try {
+            $d = $fecha instanceof \DateTimeInterface ? $fecha : new DateTime($fecha);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio',
+                  'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+        return $d->format('j') . ' de ' . $meses[(int) $d->format('n')] . ' de ' . $d->format('Y');
+    }
+}
+
+if (!function_exists('es_servicio_afinacion')) {
+    /**
+     * ¿El nombre del servicio es una afinación? (Afinación mayor/menor, "afinacion" sin acento, etc.)
+     * Se usa para imprimir en el recibo la recomendación de mantenimiento a 6 meses.
+     */
+    function es_servicio_afinacion(?string $nombre): bool
+    {
+        return $nombre !== null && preg_match('/afinaci[oó]n/iu', $nombre) === 1;
+    }
+}
+
+if (!function_exists('normalizar_km')) {
+    /**
+     * Kilometraje capturado (opcional) → int o null. Acepta "85,000", "85000 km", etc.
+     * Vacío, 0 o basura → null (no se capturó).
+     */
+    function normalizar_km(mixed $valor): ?int
+    {
+        $digitos = preg_replace('/\D+/', '', (string) ($valor ?? ''));
+        if ($digitos === '' || (int) $digitos <= 0) {
+            return null;
+        }
+        return min((int) $digitos, 9999999);
+    }
+}
+
+if (!function_exists('formato_km')) {
+    /** 85000 → "85,000 km"; null → '' */
+    function formato_km(mixed $km): string
+    {
+        return ($km === null || $km === '' || (int) $km <= 0) ? '' : number_format((int) $km) . ' km';
+    }
+}

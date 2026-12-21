@@ -154,6 +154,7 @@
                     <input type="hidden" name="vehiculo_modelo" id="inputVehiculoModelo">
                     <input type="hidden" name="vehiculo_anio" id="inputVehiculoAnio">
                     <input type="hidden" name="vehiculo_color" id="inputVehiculoColor">
+                    <input type="hidden" name="vehiculo_km" id="inputVehiculoKm">
 
                     <div class="mb-3 form-check form-switch">
                         <input type="checkbox" class="form-check-input" role="switch" id="chkFactura" name="factura" value="1">
@@ -456,6 +457,7 @@ window.VEHICULOS_CATALOGO        = <?= json_encode($vehiculoMarcas, JSON_UNESCAP
         document.getElementById('inputVehiculoModelo').value = veh.modelo;
         document.getElementById('inputVehiculoAnio').value = veh.anio;
         document.getElementById('inputVehiculoColor').value = veh.color;
+        document.getElementById('inputVehiculoKm').value = (document.getElementById('vehiculoKm') || {}).value || '';
         document.getElementById('inputItems').value = JSON.stringify(
             cart.map(i => ({ servicio_id: i.id, cantidad: i.cantidad, precio: i.precio }))
         );

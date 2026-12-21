@@ -11,7 +11,7 @@ class Trabajo extends BaseModel
     protected string $table    = 'trabajos';
     protected array  $fillable = [
         'cliente_id', 'usuario_id', 'vehiculo_marca', 'vehiculo_modelo', 'vehiculo_anio',
-        'vehiculo_color', 'anticipo', 'estado', 'venta_id', 'cerrado_at',
+        'vehiculo_color', 'vehiculo_km', 'anticipo', 'estado', 'venta_id', 'cerrado_at',
     ];
 
     public function todosConDetalle(): array
@@ -116,6 +116,7 @@ class Trabajo extends BaseModel
                 'vehiculo_modelo' => trim((string) $vehiculo['modelo']),
                 'vehiculo_anio'   => $anio,
                 'vehiculo_color'  => trim((string) $vehiculo['color']),
+                'vehiculo_km'     => normalizar_km($vehiculo['km'] ?? null),
                 'anticipo'        => max(0, round($anticipo, 2)),
                 'estado'          => 'Abierto',
             ]);

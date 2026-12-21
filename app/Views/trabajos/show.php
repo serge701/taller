@@ -31,6 +31,9 @@
                     <div class="col-md-6">
                         <div class="text-muted small mb-1">Vehículo</div>
                         <div class="fw-semibold"><?= e(vehiculo_resumen($trabajo)) ?></div>
+                        <?php if (formato_km($trabajo['vehiculo_km'] ?? null) !== ''): ?>
+                        <div class="small text-muted"><i class="bi bi-speedometer2 me-1"></i><?= formato_km($trabajo['vehiculo_km']) ?></div>
+                        <?php endif; ?>
                     </div>
                 </div>
 
