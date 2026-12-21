@@ -9,3 +9,6 @@ RewriteRule ^ - [L]
 RewriteRule ^ index.php [QSA,L]
 
 Options -Indexes
+
+# Scripts de deploy/migraciones: solo por terminal, nunca por web.
+RedirectMatch 404 /(deploy\.sh|migrate\.php)$

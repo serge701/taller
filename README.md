@@ -13,31 +13,16 @@ MVC ligera (sin framework), MySQL, AdminLTE4 + Bootstrap 5 + DataTables (vía CD
 ## Instalación
 
 1. Copia `.env.example` a `.env` y ajusta los valores (base de datos, `APP_DEBUG`, etc).
-2. Crea la base de datos y aplica las migraciones **en orden**, forzando utf8mb4
-   para que los acentos no se corrompan:
+2. Crea la base de datos vacía (la que pusiste en `DB_NAME`) y aplica todas las
+   migraciones con el runner:
 
    ```
-   mysql --default-character-set=utf8mb4 -u root < migrations/001_init.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/002_users_foto.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/003_metodo_pago_tarjetas.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/004_trabajos.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/005_configuracion.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/006_vehiculos_catalogo.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/007_vehiculo_modelo_anio.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/008_vehiculos_catalogo_ampliado.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/009_dodge_caravan.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/010_vehiculos_revision_final.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/011_quitar_placas.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/012_ford_fusion.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/013_vehiculos_ovdb_crosscheck.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/014_configuracion_regimen_fiscal.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/015_cliente_vehiculos.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/016_vin_consultas.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/017_servicios_descripcion.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/018_notas_pago.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/019_trabajo_servicios_cantidad.sql
-   mysql --default-character-set=utf8mb4 -u root taller < migrations/020_vehiculo_km.sql
+   php migrate.php
    ```
+
+   Aplica en orden los `migrations/NNN_*.sql` pendientes y los registra en la
+   tabla `_migraciones`, así que se puede volver a correr cuando sea: solo
+   aplica lo nuevo. Ver "Migraciones y deploy" abajo.
 
 3. Apunta el document root del sitio (o un alias de Apache) a esta carpeta.
 4. Asegúrate de que el usuario del servidor web pueda escribir en:
@@ -65,3 +50,33 @@ routes.php        Todas las rutas de la app
 - **Admin**: acceso total, incluye Usuarios, Reportes y Configuración.
 - **Usuario**: operación diaria (clientes, servicios, ventas, trabajos, reportes),
   sin las cifras financieras generales del Dashboard (semana/mes/año).
+
+## Migraciones y deploy
+
+Cada cambio de estructura de la base de datos va en un archivo nuevo
+`migrations/NNN_descripcion.sql` (número consecutivo). **Nunca se edita una
+migración que ya se corrió en algún lado**: se crea otra.
+
+```
+php migrate.php                     # aplica las pendientes
+php migrate.php --estado            # lista aplicadas / pendientes, sin tocar nada
+php migrate.php --stamp-hasta=019   # marca hasta la 019 como aplicadas SIN correrlas
+php migrate.php --stamp             # marca todas las pendientes como aplicadas SIN correrlas
+```
+
+- Usa la conexión del `.env`, así que cada entorno lleva su propio registro.
+- Se detiene en el primer error.
+- Ignora los archivos que empiezan con `_` (p. ej. `_diagnostico.sql`, que solo
+  lee y reporta qué cambios tiene una BD) y las líneas `USE taller;` de los
+  archivos viejos.
+- Si la BD ya tiene tablas pero nunca ha usado el runner, se niega a correr y
+  pide estampar primero, para no re-aplicar migraciones viejas.
+- Solo funciona por terminal: por web responde 404.
+
+### Deploy en el servidor
+
+```
+~/taller.ninubo.com/deploy.sh
+```
+
+Hace `git pull origin main` y luego `php migrate.php`.
